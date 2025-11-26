@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لعبة الاختيار من متعدد</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#111a33; --muted:#9aa7c7; --text:#eef2ff;
+      --accent:#7c3aed; --good:#22c55e; --bad:#ef4444; --border:rgba(255,255,255,.08);
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(124,58,237,.35), transparent 60%),
+                  radial-gradient(900px 500px at 10% 0%, rgba(34,197,94,.22), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      display:flex; align-items:center; justify-content:center;
+      padding:18px;
+    }
+    .app{width:min(980px, 100%); display:grid; gap:14px}
+    .topbar{
+      display:flex; flex-wrap:wrap; gap:10px;
+      align-items:center; justify-content:space-between;
+      padding:14px 16px;
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: var(--shadow);
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      background: conic-gradient(from 220deg, var(--accent), #06b6d4, #22c55e, var(--accent));
+      box-shadow: 0 10px 30px rgba(124,58,237,.25);
+    }
+    h1{font-size:18px; margin:0}
+    .sub{font-size:12px; color:var(--muted); margin-top:2px}
+    .stats{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end}
+    .pill{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      padding:8px 10px; border-radius:999px;
+      display:flex; gap:8px; align-items:center;
+      font-size:12px; color:var(--muted);
+    }
+    .pill b{color:var(--text); font-weight:700}
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:14px}
+    @media (max-width: 860px){ .grid{grid-template-columns: 1fr} }
+
+    .card{
+      border:1px solid var(--border);
+      background: rgba(17,26,51,.72);
+      backdrop-filter: blur(8px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHeader{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+    }
+    .cardTitle{font-size:14px; margin:0; color:var(--muted)}
+    .cardBody{padding:16px}
+    .qText{font-size:18px; line-height:1.7; margin:0 0 14px 0;}
+    .progress{
+      height:10px; background: rgba(255,255,255,.06);
+      border-radius:999px; overflow:hidden; border:1px solid var(--border);
+    }
+    .bar{height:100%; width:0%; background: linear-gradient(90deg, var(--accent), #06b6d4); transition: width .35s ease}
+    .choices{display:grid; gap:10px; margin-top:14px}
+    button.choice{
+      width:100%;
+      text-align:right;
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:12px 12px;
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      display:flex; gap:10px; align-items:flex-start;
+      font-size:15px;
+    }
+    button.choice:hover{transform: translateY(-1px); background: rgba(255,255,255,.06)}
+    button.choice:disabled{cursor:not-allowed; opacity:.9}
+    .idx{
+      min-width:28px; height:28px; border-radius:12px;
+      display:inline-flex; align-items:center; justify-content:center;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color:var(--muted); font-weight:700; font-size:12px;
+      margin-top:1px;
+    }
+    .choice.good{border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.12)}
+    .choice.bad{border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12)}
+    .choice.reveal{border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.10)}
+    .feedback{
+      margin-top:12px; display:none;
+      border:1px dashed var(--border);
+      border-radius:18px; padding:12px;
+      color:var(--muted);
+      line-height:1.7;
+    }
+    .feedback strong{color:var(--text)}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    .btn{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.05);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:16px;
+      cursor:pointer;
+      font-weight:700;
+      transition: background .15s ease, transform .08s ease;
+    }
+    .btn:hover{background: rgba(255,255,255,.07); transform: translateY(-1px)}
+    .btn.primary{background: rgba(124,58,237,.18); border-color: rgba(124,58,237,.40)}
+    .btn.primary:hover{background: rgba(124,58,237,.24)}
+    .btn.danger{background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.35)}
+    .btn.small{padding:8px 10px; font-size:12px; border-radius:999px}
+    .rightPanel .row{display:flex; gap:10px; flex-wrap:wrap}
+    label.opt{
+      display:flex; align-items:center; gap:10px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      padding:10px 12px;
+      border-radius:16px;
+      color:var(--muted);
+      user-select:none;
+      cursor:pointer;
+    }
+    input[type="checkbox"], input[type="number"]{accent-color: var(--accent)}
+    input[type="number"]{
+      width:86px; padding:6px 8px; border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+    }
+    .list{display:grid; gap:10px; max-height: 320px; overflow:auto; padding-right:4px;}
+    .item{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      border-radius:18px;
+      padding:10px 12px;
+      color:var(--muted);
+    }
+    .item b{color:var(--text)}
+    .hint{color:var(--muted); font-size:12px; line-height:1.6}
+    .screen{display:none}
+    .screen.active{display:block}
+    .center{display:grid; place-items:center; padding:28px}
+    .hero{text-align:center; max-width: 560px; padding:22px;}
+    .hero h2{margin:0 0 8px 0; font-size:22px}
+    .hero p{margin:0; color:var(--muted); line-height:1.8}
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px; padding:2px 6px; border:1px solid var(--border); border-radius:8px; background: rgba(255,255,255,.04); color:var(--text)}
+    .footerNote{margin-top:14px; color:var(--muted); font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>🎮 لعبة الاختيار من متعدد</h1>
+          <div class="sub">تعمل داخل Google Sites عبر التضمين (Embed)</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="pill">السؤال <b id="statIndex">0</b> / <b id="statTotal">0</b></div>
+        <div class="pill">النقاط <b id="statScore">0</b></div>
+        <div class="pill">الزمن <b id="statTime">—</b></div>
+      </div>
+    </div>
+
+    <div id="startScreen" class="card screen active">
+      <div class="center">
+        <div class="hero">
+          <h2>جاهز للاختبار؟ 🧠</h2>
+          <p>اضغط ابدأ، ويمكنك تفعيل المؤقت وخلط الأسئلة.</p>
+          <div class="actions" style="justify-content:center; margin-top:18px">
+            <button class="btn primary" id="btnStart">ابدأ اللعبة</button>
+            <button class="btn" id="btnPreview">معاينة الأسئلة</button>
+          </div>
+          <div class="footerNote">
+            اختصارات: <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> <span class="kbd">4</span> — التالي <span class="kbd">Enter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameScreen" class="grid screen">
+      <div class="card">
+        <div class="cardHeader">
+          <div style="width:100%">
+            <div class="cardTitle">التقدم</div>
+            <div class="progress"><div id="progressBar" class="bar"></div></div>
+          </div>
+          <button class="btn small danger" id="btnEnd">إنهاء</button>
+        </div>
+        <div class="cardBody">
+          <p id="qText" class="qText">—</p>
+          <div id="choices" class="choices"></div>
+          <div id="feedback" class="feedback"></div>
+          <div class="actions">
+            <button class="btn primary" id="btnNext" disabled>التالي</button>
+            <button class="btn" id="btnRestart">إعادة</button>
+          </div>
+          <div class="hint" style="margin-top:10px">عند الخطأ يظهر الصحيح باللون الأخضر ✅</div>
+        </div>
+      </div>
+
+      <div class="card rightPanel">
+        <div class="cardHeader">
+          <div class="cardTitle">الإعدادات + السجل</div>
+          <button class="btn small" id="btnBackToStart">الرئيسية</button>
+        </div>
+        <div class="cardBody">
+          <div class="row">
+            <label class="opt"><input id="optShuffle" type="checkbox" checked /> خلط الأسئلة</label>
+            <label class="opt"><input id="optTimer" type="checkbox" /> مؤقّت لكل سؤال</label>
+            <label class="opt">ثواني: <input id="optSeconds" type="number" min="5" max="120" value="20" /></label>
+          </div>
+          <div style="height:12px"></div>
+          <div class="cardTitle" style="margin-bottom:10px">الأخطاء (لمراجعتها)</div>
+          <div id="mistakesList" class="list"></div>
+          <div style="height:12px"></div>
+          <button class="btn" id="btnResetMistakes">مسح سجل الأخطاء</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultScreen" class="card screen">
+      <div class="center">
+        <div class="hero">
+          <h2 id="resultTitle">انتهت اللعبة ✅</h2>
+          <p id="resultText">—</p>
+          <div class="actions" style="justify-content:center; margin-top:18px">
+            <button class="btn primary" id="btnPlayAgain">العب مرة أخرى</button>
+            <button class="btn" id="btnReviewMistakes">مراجعة الأخطاء</button>
+          </div>
+          <div class="footerNote" id="resultNote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  const QUESTION_BANK = [
+    { q:"إن دور النحلة في عملية تكاثر نبات مغطى البذور هو:", options:["صانع العسل","منتج","ناقل للثمار","ملقح"], answer:3 },
+    { q:"خلايا النبات التي يمكنها أن تنمو فتصبح نباتا جديدا كاملا تسمى:", options:["النباتات اللاوعائية","ذاتية التلقيح","مغطاة البذور","الأبواغ"], answer:3 },
+    { q:"أي مما يأتي لا يعد شكلا من اشكال التكاثر اللاجنسي؟", options:["التبرعم","الانشطار الثنائي","الاقتران","تكوين الأبواغ"], answer:2 },
+    { q:"ما التركيب الذي يفرز الإنزيمات في عفن الخبز؟", options:["الأبواغ","المغازل","الجذور","الخيوط الفطرية"], answer:3 },
+    { q:"كيف تساعد الشعيرات الجذرية النبات على امتصاص الماء؟", options:[
+      "تمتد في التربة إلى أعماق أكبر من الأعماق التي تصل إليها الجذور",
+      "تحمي قمة الجذر",
+      "تصل بين الجذر والساق",
+      "تزيد من مساحة سطح الجذر"
+    ], answer:3 },
+    { q:"أي الأجزاء ينتج حبوب اللقاح؟", options:["المتك","الميسم","القلم","المبيض"], answer:0 },
+    { q:"أي أنواع التكاثر الجنسي تلتحم فيه المخلوقات الحية الدقيقة وتتبادل المادة الوراثية بينها ثم ينفصل بعضها عن بعض لإتمام عملية الانقسام؟", options:["التكاثر بالأبواغ","الانقسام الثنائي","التبرعم","الاقتران"], answer:3 },
+    { q:"أي انواع المخلوقات الحية الدقيقة يسبب مرض القدم الرياضي؟", options:["الفطريات المجهرية","الطلائعيات المجهرية","البدائيات","البكتيريا"], answer:0 },
+    { q:"المخلوقات الحية التي تستخدم الخياشيم والجلد في تنفسها هي:", options:["الطيور","البرمائيات","الثدييات","الاسماك"], answer:1 },
+    { q:"جهاز الدوران الذي يدفع الدم مباشرة في أنسجة الحيوان هو:", options:["جهاز الانتشار","جهاز الدوران المغلق","الجهاز الداعمي","جهاز الدوران المفتوح"], answer:3 },
+    { q:"أي الأجهزة الأتية يوفر القوة اللازمة لتحريك الجسم؟", options:["الجهاز العضلي","الجهاز الدوراني","الجهاز العصبي","جهاز الغدد الصماء"], answer:0 },
+    { q:"أي مما يأتي له هيكل خارجي دعامي؟", options:["الارنب","الكلب","الجندب","السمكة"], answer:2 },
+    { q:"أي العمليات الأتية مسؤولة عن تحويل المواد الغذائية المعقدة إلى مواد بسيطة يمكن للخلايا الاستفادة منها؟", options:["التنفس","الهضم","الدوران","الاخراج"], answer:1 },
+    { q:"إلى أين يتجه الطعام بعد هضمه جزئيا في المعدة؟", options:["إلى الكبد","إلى المريء","إلى البنكرياس","إلى الأمعاء الدقيقة"], answer:3 },
+    { q:"أي الأجهزة الآتية مسؤول عن نقل الاكسجين والجلوكوز والفضلات في الجسم؟", options:["الجهاز الهضمي","الجهاز التنفسي","جهاز الاخراج","جهاز الدوران"], answer:3 },
+    { q:"ما العملية التي تتم في جسم الحيوان لإطلاق الطاقة المختزنة في جزيئات الجلوكوز؟", options:["التنفس","الهضم","الدوران","الاخراج"], answer:0 },
+    { q:"أي الأجهزة الآتية يفرز الهرمونات مباشرة في الدم؟", options:["الجهاز الهضمي","الجهاز التنفسي","الجهاز العصبي","الغدد الصماء"], answer:3 },
+  ];
+
+  const LS_MISTAKES = "mcq_game_mistakes_v1";
+  const LS_BEST = "mcq_game_best_v1";
+
+  const el = {
+    startScreen: document.getElementById("startScreen"),
+    gameScreen: document.getElementById("gameScreen"),
+    resultScreen: document.getElementById("resultScreen"),
+    statIndex: document.getElementById("statIndex"),
+    statTotal: document.getElementById("statTotal"),
+    statScore: document.getElementById("statScore"),
+    statTime: document.getElementById("statTime"),
+    qText: document.getElementById("qText"),
+    choices: document.getElementById("choices"),
+    feedback: document.getElementById("feedback"),
+    progressBar: document.getElementById("progressBar"),
+    optShuffle: document.getElementById("optShuffle"),
+    optTimer: document.getElementById("optTimer"),
+    optSeconds: document.getElementById("optSeconds"),
+    mistakesList: document.getElementById("mistakesList"),
+    btnStart: document.getElementById("btnStart"),
+    btnPreview: document.getElementById("btnPreview"),
+    btnNext: document.getElementById("btnNext"),
+    btnRestart: document.getElementById("btnRestart"),
+    btnEnd: document.getElementById("btnEnd"),
+    btnBackToStart: document.getElementById("btnBackToStart"),
+    btnResetMistakes: document.getElementById("btnResetMistakes"),
+    resultTitle: document.getElementById("resultTitle"),
+    resultText: document.getElementById("resultText"),
+    resultNote: document.getElementById("resultNote"),
+    btnPlayAgain: document.getElementById("btnPlayAgain"),
+    btnReviewMistakes: document.getElementById("btnReviewMistakes"),
+  };
+
+  let state = {
+    order: [],
+    idx: 0,
+    score: 0,
+    locked: false,
+    timerOn: false,
+    secondsPerQ: 20,
+    remaining: null,
+    timerId: null,
+    mistakes: loadMistakes(),
+    best: loadBest(),
+  };
+
+  el.statTotal.textContent = QUESTION_BANK.length;
+
+  function showScreen(which){
+    [el.startScreen, el.gameScreen, el.resultScreen].forEach(s => s.classList.remove("active"));
+    which.classList.add("active");
+  }
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+  function saveMistakes(list){ localStorage.setItem(LS_MISTAKES, JSON.stringify(list)); }
+  function loadMistakes(){ try{ return JSON.parse(localStorage.getItem(LS_MISTAKES)) || []; }catch{ return []; } }
+  function saveBest(best){ localStorage.setItem(LS_BEST, JSON.stringify(best)); }
+  function loadBest(){ try{ return JSON.parse(localStorage.getItem(LS_BEST)) || {score:0, total:QUESTION_BANK.length}; }catch{ return {score:0, total:QUESTION_BANK.length}; } }
+  function escapeHtml(str){
+    return String(str).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+  function updateTopStats(){
+    const total = Math.max(1, state.order.length);
+    el.statIndex.textContent = state.idx + 1;
+    el.statTotal.textContent = state.order.length;
+    el.statScore.textContent = state.score;
+    el.statTime.textContent = state.timerOn ? `${state.remaining}s` : "—";
+    el.progressBar.style.width = `${(state.idx/total)*100}%`;
+  }
+  function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.timerId = null; } }
+  function startTimer(){
+    stopTimer();
+    if(!state.timerOn){ el.statTime.textContent="—"; return; }
+    state.remaining = state.secondsPerQ;
+    el.statTime.textContent = `${state.remaining}s`;
+    state.timerId = setInterval(() => {
+      if(state.locked) return;
+      state.remaining--;
+      el.statTime.textContent = `${Math.max(0,state.remaining)}s`;
+      if(state.remaining<=0) handleAnswer(null,{timeout:true});
+    }, 1000);
+  }
+
+  function renderMistakes(){
+    el.mistakesList.innerHTML = "";
+    if(!state.mistakes.length){
+      el.mistakesList.innerHTML = `<div class="item">لا توجد أخطاء بعد. ✅</div>`;
+      return;
+    }
+    state.mistakes.slice().sort((a,b)=> (a.at>b.at? -1:1)).forEach(m=>{
+      const d=new Date(m.at);
+      const time=d.toLocaleString("ar-SA",{hour12:true});
+      const div=document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div><b>س:</b> ${escapeHtml(m.q)}</div>
+        <div style="margin-top:6px"><b>إجابتك:</b> ${escapeHtml(m.wrong)} ${m.timeout?"⏱️":""}</div>
+        <div style="margin-top:4px"><b>الصحيح:</b> ${escapeHtml(m.correct)}</div>
+        <div style="margin-top:6px; font-size:12px">${escapeHtml(time)}</div>`;
+      el.mistakesList.appendChild(div);
+    });
+  }
+  function addMistake(m){
+    const existing = state.mistakes.filter(x=>x.qIndex===m.qIndex);
+    let newList = state.mistakes.filter(x=>x.qIndex!==m.qIndex);
+    existing.push(m);
+    newList=[...newList, ...existing.slice(-2)];
+    newList.sort((a,b)=> (a.at>b.at? -1:1));
+    state.mistakes=newList.slice(0,40);
+    saveMistakes(state.mistakes);
+    renderMistakes();
+  }
+
+  function renderQuestion(){
+    state.locked=false;
+    el.btnNext.disabled=true;
+    el.feedback.style.display="none";
+    el.feedback.innerHTML="";
+    el.choices.innerHTML="";
+
+    const qIndex = state.order[state.idx];
+    const item = QUESTION_BANK[qIndex];
+    el.qText.textContent=item.q;
+
+    item.options.forEach((opt,i)=>{
+      const btn=document.createElement("button");
+      btn.className="choice";
+      btn.type="button";
+      btn.dataset.choiceIndex=String(i);
+      btn.innerHTML=`<span class="idx">${i+1}</span><span style="line-height:1.6">${escapeHtml(opt)}</span>`;
+      btn.addEventListener("click", ()=>handleAnswer(i));
+      el.choices.appendChild(btn);
+    });
+
+    updateTopStats();
+    startTimer();
+  }
+
+  function handleAnswer(choiceIndex, meta={}){
+    if(state.locked) return;
+    state.locked=true;
+    stopTimer();
+
+    const qIndex = state.order[state.idx];
+    const item = QUESTION_BANK[qIndex];
+    const correct = Number(item.answer);
+
+    const buttons=[...el.choices.querySelectorAll("button.choice")];
+    buttons.forEach(b=>b.disabled=true);
+
+    const picked = (choiceIndex===null || choiceIndex===undefined) ? -1 : Number(choiceIndex);
+    const isCorrect = (picked===correct);
+    if(isCorrect) state.score++;
+
+    buttons.forEach((b,i)=>{ if(i===correct) b.classList.add("reveal"); });
+    if(picked>=0 && buttons[picked]){
+      buttons[picked].classList.remove("reveal");
+      buttons[picked].classList.add(isCorrect?"good":"bad");
+    }
+
+    if(!isCorrect){
+      addMistake({
+        qIndex,
+        q:item.q,
+        correct:item.options[correct],
+        wrong:(picked<0)?"انتهى الوقت":item.options[picked],
+        at:new Date().toISOString(),
+        timeout:!!meta.timeout
+      });
+    }
+
+    const msg = isCorrect ? "✅ إجابة صحيحة!" : (meta.timeout ? "⏱️ انتهى الوقت!" : "❌ إجابة غير صحيحة.");
+    el.feedback.innerHTML = `<div><strong>${msg}</strong><div style="margin-top:6px">الصحيح: <strong>${escapeHtml(item.options[correct])}</strong></div></div>`;
+    el.feedback.style.display="block";
+
+    el.statScore.textContent=state.score;
+    el.btnNext.disabled=false;
+    el.btnNext.focus();
+  }
+
+  function nextQuestion(){
+    if(state.idx < state.order.length-1){ state.idx++; renderQuestion(); }
+    else finishGame();
+  }
+
+  function finishGame(){
+    stopTimer();
+    const total=state.order.length;
+    if(state.score>(state.best?.score||0) || (state.best?.total!==total)){
+      state.best={score:state.score,total}; saveBest(state.best);
+    }
+    el.progressBar.style.width="100%";
+    el.resultTitle.textContent="انتهت اللعبة ✅";
+    el.resultText.innerHTML = `نتيجتك: <b>${state.score}</b> من <b>${total}</b>.<br/>نسبة الإجابة الصحيحة: <b>${Math.round((state.score/total)*100)}%</b>.`;
+    el.resultNote.textContent = `أفضل نتيجة: ${state.best.score} / ${state.best.total}`;
+    showScreen(el.resultScreen);
+  }
+
+  function initGame({reviewMistakes=false} = {}){
+    state.score=0; state.idx=0; state.locked=false;
+    state.timerOn = el.optTimer.checked;
+    const secs=parseInt(el.optSeconds.value||"20",10);
+    state.secondsPerQ = clamp(Number.isFinite(secs)?secs:20, 5, 120);
+
+    let indices;
+    if(reviewMistakes && state.mistakes.length){
+      const ids=new Set(state.mistakes.map(m=>m.qIndex));
+      indices=[...ids].filter(i=>i>=0 && i<QUESTION_BANK.length);
+    }else{
+      indices=[...Array(QUESTION_BANK.length)].map((_,i)=>i);
+    }
+    state.order = el.optShuffle.checked ? shuffle(indices) : indices;
+
+    if(state.order.length===0){ alert("لا توجد أسئلة للمراجعة."); showScreen(el.startScreen); return; }
+
+    showScreen(el.gameScreen);
+    renderQuestion();
+  }
+
+  el.btnStart.addEventListener("click", ()=>initGame());
+  el.btnPreview.addEventListener("click", ()=>alert(QUESTION_BANK.map((x,i)=>`${i+1}) ${x.q}`).join("\n\n")));
+  el.btnNext.addEventListener("click", nextQuestion);
+  el.btnRestart.addEventListener("click", ()=>initGame());
+  el.btnEnd.addEventListener("click", finishGame);
+  el.btnBackToStart.addEventListener("click", ()=>{ stopTimer(); showScreen(el.startScreen); });
+  el.btnPlayAgain.addEventListener("click", ()=>initGame());
+  el.btnReviewMistakes.addEventListener("click", ()=>initGame({reviewMistakes:true}));
+  el.btnResetMistakes.addEventListener("click", ()=>{ state.mistakes=[]; saveMistakes(state.mistakes); renderMistakes(); });
+
+  window.addEventListener("keydown",(e)=>{
+    if(!el.gameScreen.classList.contains("active")) return;
+    if(["1","2","3","4"].includes(e.key)){
+      const idx=parseInt(e.key,10)-1;
+      const btn=el.choices.querySelector(`button.choice[data-choice-index="${idx}"]`);
+      if(btn && !btn.disabled) btn.click();
+    }
+    if(e.key==="Enter" && !el.btnNext.disabled) el.btnNext.click();
+  });
+
+  renderMistakes();
+  showScreen(el.startScreen);
+});
+</script>
+</body>
+</html>
